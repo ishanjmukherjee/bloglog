@@ -387,11 +387,20 @@ function onShowMoreClick(event) {
   if (event.detail === 0) section.querySelector("a").focus();
 }
 
+// The blog lists its posts at /bloglog.csv, so the page is current as soon as
+// the blog deploys. The repo's copy is for running the page locally, which is
+// how the link preview is drawn.
+async function fetchCsv() {
+  for (const url of ["/bloglog.csv", "data/posts.csv"]) {
+    const response = await fetch(url, { cache: "no-cache" });
+    if (response.ok) return response.text();
+  }
+  throw new Error("No list of posts found");
+}
+
 async function main() {
   try {
-    const response = await fetch("data/posts.csv", { cache: "no-cache" });
-    if (!response.ok) throw new Error(`data/posts.csv: ${response.status}`);
-    allPosts = parsePosts(await response.text());
+    allPosts = parsePosts(await fetchCsv());
     currentYear = yearOf(today());
     const firstYear = Math.min(currentYear, ...allPosts.map(post => yearOf(post.date)));
     years = Array.from({ length: currentYear - firstYear + 1 }, (_, i) => currentYear - i);
