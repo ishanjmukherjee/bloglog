@@ -1,0 +1,30 @@
+date,title,url
+2026-12-31,Why I'm publishing every Sunday,#
+2027-01-10,Reading a flame graph without panicking,#
+2027-01-16,"A tiny tokenizer, line by line",#
+2027-01-24,What my workout spreadsheet taught me about charts,#
+2027-01-31,SQLite is a file format,#
+2027-02-03,Three ways to draw a smooth curve,#
+2027-02-07,Bezier curves by hand,#
+2027-02-20,Making a favicon that survives 16 pixels,#
+2027-02-28,Notes on learning to juggle,#
+2027-03-07,How to read a paper twice,#
+2027-03-13,The cheapest cron job is a static site,#
+2027-03-15,"Dithering, explained with a chessboard",#
+2027-03-16,A dithering playground,#
+2027-03-21,Dithering in one line of NumPy,#
+2027-03-28,Profiling Python before rewriting it,#
+2027-04-04,What tabular figures are for,#
+2027-04-07,I deleted half my dotfiles,#
+2027-04-11,The other half of my dotfiles,#
+2027-04-18,A week without autocomplete,#
+2027-05-02,"Hash maps from scratch, badly",#
+2027-05-04,A field guide to terminal colors,#
+2027-05-06,Unicode box drawing is underrated,#
+2027-05-09,Why your ASCII art looks squashed,#
+2027-05-16,How browsers decide what to paint,#
+2027-05-23,Small multiples beat big dashboards,#
+2027-05-30,One-file tools I use every day,#
+2027-05-31,A Makefile for everything,#
+2027-06-06,Sorting pixels for fun,#
+2027-06-13,How to ASCIIfy any image in 200 lines of Python,#

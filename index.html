@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BlogBench</title>
+<meta name="description" content="One blog post by every Sunday in 2027">
+<meta name="theme-color" content="#3dfd1a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BlogBench">
+<meta property="og:title" content="BlogBench">
+<meta property="og:description" content="One blog post by every Sunday in 2027">
+<meta property="og:url" content="https://ishanjmukherjee.github.io/blogbench/">
+<meta property="og:image" content="https://ishanjmukherjee.github.io/blogbench/preview.png">
+<meta property="og:image:alt" content="BlogBench grid of blog posts published each week of 2027">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="BlogBench">
+<meta name="twitter:description" content="One blog post by every Sunday in 2027">
+<meta name="twitter:image" content="https://ishanjmukherjee.github.io/blogbench/preview.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Type: three sizes, two weights. */
+  --font: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --type-title: 600 34px/40px var(--font);
+  --type-body: 400 16px/24px var(--font);
+  --type-small: 400 13px/20px var(--font);
+  --weight-bold: 600;
+
+  /* Space doubles with each step up in the hierarchy. */
+  --space-label: 8px;     /* a label and its thing */
+  --space-sibling: 16px;  /* heading to post, post to post, page sides */
+  --space-section: 32px;  /* header, graph, each log section, "Show more" */
+
+  --paper: #fffff8;
+  --ink: #151513;
+  --soft: #6f6f68;
+  --line: #b9b9b0;
+  --n0: #efefe9;
+  --n1: #7bd86c;
+  --n2: #2cb720;
+  --n3: #23800c;
+  --tooltip-background: var(--ink);
+  --tooltip-text: var(--paper);
+  --tooltip-more: var(--line);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #151513;
+    --ink: #efefe9;
+    --soft: #9a9990;
+    --line: #30302c;
+    --n0: #1f1f1d;
+    --n1: #23800c;
+    --n2: #2cb720;
+    --n3: #3dfd1a;
+    --tooltip-background: var(--line);
+    --tooltip-text: var(--ink);
+    --tooltip-more: var(--soft);
+  }
+}
+
+* { box-sizing: border-box; }
+
+/* The gutter keeps the page from shifting sideways when a shorter log removes the scrollbar. */
+html {
+  background: var(--paper);
+  color-scheme: light dark;
+  scrollbar-gutter: stable;
+}
+
+body {
+  container-type: inline-size;
+  margin: 0;
+  color: var(--ink);
+  font: var(--type-body);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The page column is exactly as wide as the grid. */
+main {
+  --cell: 28px;
+  --gap: 8px;
+  --radius: calc(var(--cell) / 5);
+  --column: calc(12 * var(--cell) + 11 * var(--gap));
+  --space-page: 64px;
+
+  display: grid;
+  gap: var(--space-section);
+  width: calc(var(--column) + 2 * var(--space-sibling));
+  margin: 0 auto;
+  padding-top: calc(var(--space-page) + env(safe-area-inset-top, 0px));
+  padding-right: var(--space-sibling);
+  padding-bottom: calc(var(--space-page) + env(safe-area-inset-bottom, 0px));
+  padding-left: var(--space-sibling);
+}
+
+/* Once the full grid no longer fits, cells shrink to fill the width. At 18px plus the gap, a click target is 24px, the smallest allowed. */
+@container (width < 456px) {
+  main {
+    --gap: 6px;
+    --cell: max(18px, calc((100cqw - 2 * var(--space-sibling) + var(--gap)) / 12 - var(--gap)));
+    --space-page: 32px;
+  }
+}
+
+h1 {
+  margin: 0;
+  font: var(--type-title);
+  letter-spacing: -0.02em;
+}
+
+/* "N posts in 2027", months and weeks all look the same. */
+h2 {
+  margin: 0;
+  font: var(--type-body);
+  font-weight: var(--weight-bold);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 2px, so it stays distinct from the 1px selection ring. */
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+nav {
+  display: flex;
+  gap: var(--space-sibling);
+}
+
+nav a {
+  position: relative;
+  display: block;
+  color: var(--soft);
+}
+
+nav a:hover { color: var(--ink); }
+
+nav svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+/* Grow the click target into the space around the icon. */
+nav a::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+.graph {
+  display: grid;
+  gap: var(--space-label);
+}
+
+/* 8px here plus the 8px gap makes the 16px sibling space. */
+.graph h2 { margin-bottom: var(--space-label); }
+
+.month-labels,
+.cells {
+  display: grid;
+  grid-template-columns: repeat(12, var(--cell));
+  gap: var(--gap);
+}
+
+.month-labels {
+  justify-items: center;
+  white-space: nowrap;
+  font: var(--type-small);
+  color: var(--soft);
+}
+
+/* The tooltip is positioned relative to this. */
+.cells-wrapper { position: relative; }
+
+.cell {
+  position: relative;
+  width: var(--cell);
+  height: var(--cell);
+  border-radius: var(--radius);
+}
+
+/* Grow the click target to fill the gaps. */
+.cell::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--gap) / -2);
+}
+
+.level-0 { background: var(--n0); }
+.level-1 { background: var(--n1); }
+.level-2 { background: var(--n2); }
+.level-3 { background: var(--n3); }
+
+.cell[aria-current] {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.cell:focus-visible {
+  outline: 2px solid var(--ink);
+  border-radius: var(--radius);
+}
+
+.legend {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-label);
+  font: var(--type-small);
+  color: var(--soft);
+}
+
+/* The swatches are the grid at half scale. */
+.swatches {
+  display: flex;
+  gap: calc(var(--gap) / 2);
+}
+
+.swatches i {
+  width: calc(var(--cell) / 2);
+  height: calc(var(--cell) / 2);
+  border-radius: calc(var(--radius) / 2);
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 1;
+  width: max-content;
+  max-width: 100%;
+  padding: var(--space-label) var(--space-sibling);
+  border-radius: var(--radius);
+  background: var(--tooltip-background);
+  color: var(--tooltip-text);
+  font: var(--type-small);
+  pointer-events: none;
+}
+
+.tooltip[hidden] { display: none; }
+
+.tooltip div {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tooltip .summary { font-weight: var(--weight-bold); }
+.tooltip .more { color: var(--tooltip-more); }
+
+.log,
+.log-sections {
+  display: grid;
+  align-content: start;
+  gap: var(--space-section);
+}
+
+.log-section {
+  display: grid;
+  gap: var(--space-sibling);
+}
+
+/* Heading, then a rule running to the right edge. */
+.log-section h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sibling);
+}
+
+.log-section h2::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+/* The date column is two grid columns wide, so every title wraps at the same edge. */
+.post {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(2 * var(--cell) + var(--gap));
+  column-gap: var(--gap);
+  align-items: baseline;
+}
+
+.post a {
+  position: relative;
+  justify-self: start;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+.post a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* Grow the click target into the space above and below the title. */
+.post a::after {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
+
+.post time {
+  text-align: right;
+  white-space: nowrap;
+  font: var(--type-small);
+  color: var(--soft);
+}
+
+/* 16px here plus the 16px section gap puts it 32px below the heading, matching the 32px down to "Show more". */
+.no-posts {
+  margin: var(--space-sibling) 0 0;
+  text-align: center;
+  color: var(--soft);
+}
+
+.error {
+  margin: 0;
+  color: var(--soft);
+}
+
+.show-more {
+  padding: var(--space-label);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink);
+  font: var(--type-body);
+  cursor: pointer;
+}
+
+.show-more:hover { background: var(--n0); }
+.show-more[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><a href="./">BlogBench</a></h1>
+    <nav>
+      <a href="https://github.com/ishanjmukherjee/blogbench" target="_blank" rel="noopener" aria-label="Source on GitHub" title="Source on GitHub">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <a href="https://github.com/ishanjmukherjee/blogbench/blob/main/data/posts.csv" target="_blank" rel="noopener" aria-label="Plotted data, as CSV" title="Plotted data (CSV)">
+        <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="11" cy="4.5" rx="8" ry="3"/><path d="M3 4.5v13c0 1.66 3.58 3 8 3s8-1.34 8-3v-13M3 11c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>
+      </a>
+    </nav>
+  </header>
+
+  <!-- main.js fills in everything left empty below. -->
+  <div class="graph">
+    <h2 class="total"></h2>
+    <div class="month-labels" aria-hidden="true"></div>
+    <div class="cells-wrapper">
+      <div class="cells"></div>
+      <div class="tooltip" aria-hidden="true" hidden></div>
+    </div>
+    <div class="legend">
+      <span>Less</span>
+      <span class="swatches"><i class="level-0"></i><i class="level-1"></i><i class="level-2"></i><i class="level-3"></i></span>
+      <span>More</span>
+    </div>
+  </div>
+
+  <div class="log" role="region" aria-label="Activity">
+    <div class="log-sections"></div>
+    <button class="show-more" type="button" hidden>Show more</button>
+  </div>
+</main>
+<script src="main.js"></script>
+</body>
+</html>

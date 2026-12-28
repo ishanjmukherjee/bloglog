@@ -1,0 +1,336 @@
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const DAY = 24 * 60 * 60 * 1000;
+const FIRST_SUNDAY = Date.UTC(2027, 0, 3);
+const WEEK_COUNT = 52;
+const MAX_TOOLTIP_TITLES = 4;
+const TOOLTIP_GAP = 8;
+const TOOLTIP_WINDOW_MARGIN = 16;
+
+const totalHeading = document.querySelector(".total");
+const monthLabels = document.querySelector(".month-labels");
+const cellsWrapper = document.querySelector(".cells-wrapper");
+const cells = document.querySelector(".cells");
+const tooltip = document.querySelector(".tooltip");
+const log = document.querySelector(".log");
+const logSections = document.querySelector(".log-sections");
+const showMoreButton = document.querySelector(".show-more");
+
+let posts;              // oldest first
+let weeks;              // one per cell
+let selectedWeek = null;
+let loggedPosts;        // posts already in the log
+let earliestMonth;      // "Show more" looks for months before this one
+
+// Data
+
+// Fields may be quoted, since titles can contain commas and quotes.
+function parseCsv(text) {
+  const rows = [[""]];
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    const row = rows[rows.length - 1];
+    if (quoted) {
+      if (char !== '"') row[row.length - 1] += char;
+      else if (text[i + 1] === '"') { row[row.length - 1] += char; i++; }
+      else quoted = false;
+    } else if (char === '"') quoted = true;
+    else if (char === ",") row.push("");
+    else if (char === "\n") rows.push([""]);
+    else if (char !== "\r") row[row.length - 1] += char;
+  }
+  const [header, ...records] = rows.filter(row => row.length > 1);
+  return records.map(record => Object.fromEntries(header.map((name, i) => [name, record[i]])));
+}
+
+// The CSV holds Pacific Time calendar dates. Every Date is midnight UTC on such
+// a day and is only read with getUTC*(), so the visitor's time zone never matters.
+function parsePosts(csv) {
+  const firstDay = FIRST_SUNDAY - 6 * DAY;
+  const lastDay = FIRST_SUNDAY + (WEEK_COUNT - 1) * 7 * DAY;
+  return parseCsv(csv)
+    .map(post => ({ ...post, date: new Date(post.date + "T00:00Z") }))
+    .filter(post => post.date >= firstDay && post.date <= lastDay)
+    .sort((a, b) => a.date - b.date);
+}
+
+// Weeks run Monday to Sunday and sit in the column of their Sunday's month.
+function makeWeeks() {
+  return Array.from({ length: WEEK_COUNT }, (_, index) => {
+    const sunday = new Date(FIRST_SUNDAY + index * 7 * DAY);
+    const monday = new Date(sunday - 6 * DAY);
+    return {
+      index,
+      monday,
+      sunday,
+      month: sunday.getUTCMonth(),
+      row: Math.floor((sunday.getUTCDate() - 1) / 7),
+      urlKey: formatDay(sunday).toLowerCase().replace(" ", "-"),
+      posts: posts.filter(post => post.date >= monday && post.date <= sunday),
+    };
+  });
+}
+
+// Formatting
+
+// "Jun 13"
+function formatDay(date) {
+  return `${MONTHS[date.getUTCMonth()].slice(0, 3)} ${date.getUTCDate()}`;
+}
+
+// "May 31 – Jun 6", or "Jun 7 – 13" within one month, with thin spaces around the dash.
+function formatWeek({ monday, sunday }) {
+  const sameMonth = monday.getUTCMonth() === sunday.getUTCMonth();
+  return `${formatDay(monday)}\u2009–\u2009${sameMonth ? sunday.getUTCDate() : formatDay(sunday)}`;
+}
+
+// "3 posts", "1 post", "No posts"
+function formatCount(count) {
+  return `${count || "No"} ${count === 1 ? "post" : "posts"}`;
+}
+
+function createElement(tag, className, text = "") {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  element.textContent = text;
+  return element;
+}
+
+// Grid
+
+// The highest weekly count so far, capped at 3, gets level 3, and each post
+// fewer is one level lower.
+function levelFor(count, highestCount) {
+  return count === 0 ? 0 : 3 - (highestCount - Math.min(count, 3));
+}
+
+function buildGrid() {
+  totalHeading.textContent = `${formatCount(posts.length)} in 2027`;
+  monthLabels.append(...MONTHS.map(month => createElement("span", "", month.slice(0, 3))));
+
+  const highestCount = Math.min(3, Math.max(...weeks.map(week => week.posts.length)));
+  for (const week of weeks) {
+    const count = week.posts.length;
+    const cell = createElement("a", `cell level-${levelFor(count, highestCount)}`);
+    cell.href = urlFor(week);
+    cell.tabIndex = -1;
+    cell.style.gridColumn = week.month + 1;
+    cell.style.gridRow = week.row + 1;
+    cell.setAttribute("aria-label", `${formatDay(week.monday)} to ${formatDay(week.sunday)}, ${formatCount(count).toLowerCase()}`);
+
+    // On touch, a tap goes straight to selecting the week.
+    cell.addEventListener("pointerenter", event => {
+      if (event.pointerType === "mouse") showTooltip(week);
+    });
+    cell.addEventListener("pointerleave", hideTooltip);
+    cell.addEventListener("focus", () => {
+      setTabStop(week);
+      if (cell.matches(":focus-visible")) showTooltip(week);
+    });
+    cell.addEventListener("blur", hideTooltip);
+    cell.addEventListener("click", event => onCellClick(event, week));
+
+    week.cell = cell;
+    cells.append(cell);
+  }
+  setTabStop(weeks.findLast(week => week.posts.length > 0) ?? weeks[0]);
+}
+
+// The grid is one tab stop, which follows the arrow keys.
+function setTabStop(week) {
+  for (const { cell } of weeks) cell.tabIndex = cell === week.cell ? 0 : -1;
+}
+
+function onCellClick(event, week) {
+  // The browser handles "open in new tab" and the like.
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  selectWeek(week === selectedWeek ? null : week);
+
+  // Clicks from the keyboard have a detail of 0. Those carry on in the log.
+  // Safari doesn't focus a clicked link, which Esc needs.
+  const firstPost = event.detail === 0 && selectedWeek && logSections.querySelector("a");
+  (firstPost || week.cell).focus({ preventScroll: !firstPost });
+  hideTooltip();
+}
+
+function onGridKeydown(event) {
+  if (event.key === "Escape" && selectedWeek) selectWeek(null);
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+  const week = weeks.find(week => week.cell === event.target);
+  const target = {
+    ArrowUp: () => weeks[week.index - 1],
+    ArrowDown: () => weeks[week.index + 1],
+    ArrowLeft: () => weekInMonth(week.month - 1, week.row),
+    ArrowRight: () => weekInMonth(week.month + 1, week.row),
+  }[event.key];
+  if (!target) return;
+  event.preventDefault();
+  target()?.cell.focus();
+}
+
+// The same row in another month, or that month's last week if it's shorter.
+function weekInMonth(month, row) {
+  const weeksInMonth = weeks.filter(week => week.month === month);
+  return weeksInMonth[Math.min(row, weeksInMonth.length - 1)];
+}
+
+// Tooltip
+
+function showTooltip(week) {
+  // With too many posts, the last line becomes "N more", which leaves room for one title fewer.
+  const count = week.posts.length;
+  const titleCount = count > MAX_TOOLTIP_TITLES ? MAX_TOOLTIP_TITLES - 1 : count;
+  tooltip.replaceChildren(
+    createElement("div", "summary", `${formatCount(count)} · ${formatWeek(week)}`),
+    ...week.posts.slice(0, titleCount).map(post => createElement("div", "", post.title)),
+  );
+  if (count > titleCount) tooltip.append(createElement("div", "more", `${count - titleCount} more`));
+  tooltip.hidden = false;
+
+  // Centered on the cell, shifted only as far as needed to stay inside the window.
+  const cellBox = week.cell.getBoundingClientRect();
+  const centered = cellBox.left + cellBox.width / 2 - tooltip.offsetWidth / 2;
+  const rightmost = document.documentElement.clientWidth - TOOLTIP_WINDOW_MARGIN - tooltip.offsetWidth;
+  const left = Math.max(TOOLTIP_WINDOW_MARGIN, Math.min(centered, rightmost));
+
+  // Above the cell, or below if that would leave the window.
+  const above = cellBox.top - TOOLTIP_GAP - tooltip.offsetHeight;
+  const top = above >= 0 ? above : cellBox.bottom + TOOLTIP_GAP;
+
+  const wrapperBox = cellsWrapper.getBoundingClientRect();
+  tooltip.style.left = `${Math.round(left - wrapperBox.left)}px`;
+  tooltip.style.top = `${Math.round(top - wrapperBox.top)}px`;
+}
+
+function hideTooltip() {
+  tooltip.hidden = true;
+}
+
+// Selecting a week
+
+// ?week=jun-13 names the week's Sunday. Other query params are kept.
+function urlFor(week) {
+  const url = new URL(location.href);
+  url.hash = "";
+  if (week) url.searchParams.set("week", week.urlKey);
+  else url.searchParams.delete("week");
+  return url.href;
+}
+
+// Null if the param is missing or invalid.
+function weekFromUrl() {
+  const key = new URLSearchParams(location.search).get("week");
+  return weeks.find(week => week.urlKey === key) ?? null;
+}
+
+// Null clears the selection.
+function selectWeek(week) {
+  history.pushState(null, "", urlFor(week));
+  render(week);
+}
+
+function render(week) {
+  selectedWeek?.cell.removeAttribute("aria-current");
+  selectedWeek = week;
+  selectedWeek?.cell.setAttribute("aria-current", "true");
+  keepScrollPosition();
+  renderLog();
+}
+
+// A shorter log would make a scrolled page jump, so hold the log just tall
+// enough for the current scroll position to stay valid.
+function keepScrollPosition() {
+  const paddingBelow = parseFloat(getComputedStyle(log.parentElement).paddingBottom);
+  const height = document.documentElement.clientHeight - log.getBoundingClientRect().top - paddingBelow;
+  log.style.minHeight = scrollY > 0 ? `${height}px` : "";
+}
+
+// Log
+
+// Counts months across years, so December 2026 comes right before January 2027.
+function monthNumber(date) {
+  return date.getUTCFullYear() * 12 + date.getUTCMonth();
+}
+
+function renderLog() {
+  logSections.replaceChildren();
+  loggedPosts = new Set();
+  if (selectedWeek) {
+    addLogSection(formatWeek(selectedWeek), selectedWeek.posts);
+    earliestMonth = monthNumber(selectedWeek.sunday);
+  } else {
+    earliestMonth = Infinity;
+    while (postsFromPreviousMonth().length > 0) addPreviousMonth();
+  }
+  updateShowMoreButton();
+}
+
+function addLogSection(heading, sectionPosts) {
+  const section = createElement("section", "log-section");
+  section.append(createElement("h2", "", heading));
+  for (const post of [...sectionPosts].reverse()) {
+    const row = createElement("div", "post");
+    const link = createElement("a", "", post.title);
+    link.href = post.url;
+    const time = createElement("time", "", formatDay(post.date));
+    time.dateTime = post.date.toISOString().slice(0, 10);
+    row.append(link, time);
+    section.append(row);
+    loggedPosts.add(post);
+  }
+  if (sectionPosts.length === 0) section.append(createElement("p", "no-posts", "No posts for this week"));
+  logSections.append(section);
+  return section;
+}
+
+// The closest earlier month with posts that aren't in the log yet, or none.
+function postsFromPreviousMonth() {
+  const candidates = posts.filter(post => monthNumber(post.date) < earliestMonth && !loggedPosts.has(post));
+  const closestMonth = Math.max(...candidates.map(post => monthNumber(post.date)));
+  return candidates.filter(post => monthNumber(post.date) === closestMonth);
+}
+
+function addPreviousMonth() {
+  const monthPosts = postsFromPreviousMonth();
+  const { date } = monthPosts[0];
+  earliestMonth = monthNumber(date);
+  return addLogSection(MONTHS[date.getUTCMonth()], monthPosts);
+}
+
+function updateShowMoreButton() {
+  showMoreButton.hidden = postsFromPreviousMonth().length === 0;
+}
+
+function onShowMoreClick(event) {
+  const section = addPreviousMonth();
+  updateShowMoreButton();
+  if (event.detail === 0) section.querySelector("a").focus();
+}
+
+async function main() {
+  try {
+    const response = await fetch("data/posts.csv", { cache: "no-cache" });
+    if (!response.ok) throw new Error(`data/posts.csv: ${response.status}`);
+    posts = parsePosts(await response.text());
+    weeks = makeWeeks();
+    buildGrid();
+    render(weekFromUrl());
+    if (selectedWeek) setTabStop(selectedWeek);
+  } catch (err) {
+    logSections.replaceChildren(createElement("p", "error", "Could not load data."));
+    console.error(err);
+    return;
+  }
+  // Only later changes are announced, not the first render.
+  logSections.setAttribute("aria-live", "polite");
+  cellsWrapper.addEventListener("keydown", onGridKeydown);
+  showMoreButton.addEventListener("click", onShowMoreClick);
+  addEventListener("keydown", event => {
+    if (event.key === "Escape") hideTooltip();
+  });
+  addEventListener("popstate", () => render(weekFromUrl()));
+}
+
+main();
