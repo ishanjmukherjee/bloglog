@@ -20,6 +20,7 @@ let weeks;              // one per cell
 let selectedWeek = null;
 let loggedPosts;        // posts already in the log
 let earliestMonth;      // "Show more" looks for months before this one
+let clickedCell = null; // the focused cell, if a mouse or tap focused it
 
 // Data
 
@@ -127,7 +128,10 @@ function buildGrid() {
       setTabStop(week);
       if (cell.matches(":focus-visible")) showTooltip(week);
     });
-    cell.addEventListener("blur", hideTooltip);
+    cell.addEventListener("blur", () => {
+      clickedCell = null;
+      hideTooltip();
+    });
     cell.addEventListener("click", event => onCellClick(event, week));
 
     week.cell = cell;
@@ -151,11 +155,18 @@ function onCellClick(event, week) {
   // Safari doesn't focus a clicked link, which Esc needs.
   const firstPost = event.detail === 0 && selectedWeek && logSections.querySelector("a");
   (firstPost || week.cell).focus({ preventScroll: !firstPost });
+  if (event.detail > 0) clickedCell = week.cell;
   hideTooltip();
 }
 
 function onGridKeydown(event) {
-  if (event.key === "Escape" && selectedWeek) selectWeek(null);
+  if (event.key === "Escape") {
+    if (selectedWeek) selectWeek(null);
+    // Any key press makes the browser draw the focus ring, which after a click
+    // would look like the selection never cleared.
+    clickedCell?.blur();
+    return;
+  }
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
   const week = weeks.find(week => week.cell === event.target);
