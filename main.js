@@ -1,6 +1,9 @@
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAY = 24 * 60 * 60 * 1000;
-const FIRST_SUNDAY = Date.UTC(2027, 0, 3);
+// The year on the page. Both 2026 and 2027 have 52 Sundays.
+const YEAR = 2026;
+const NEW_YEAR = new Date(Date.UTC(YEAR, 0, 1));
+const FIRST_SUNDAY = NEW_YEAR.getTime() + (7 - NEW_YEAR.getUTCDay()) % 7 * DAY;
 const WEEK_COUNT = 52;
 const MAX_TOOLTIP_TITLES = 4;
 const TOOLTIP_GAP = 8;
@@ -106,7 +109,7 @@ function levelFor(count, highestCount) {
 }
 
 function buildGrid() {
-  totalHeading.textContent = `${formatCount(posts.length)} in 2027`;
+  totalHeading.textContent = `${formatCount(posts.length)} in ${YEAR}`;
   monthLabels.append(...MONTHS.map(month => createElement("span", "", month.slice(0, 3))));
 
   const highestCount = Math.min(3, Math.max(...weeks.map(week => week.posts.length)));
