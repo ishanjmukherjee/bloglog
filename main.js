@@ -289,6 +289,8 @@ function addLogSection(heading, sectionPosts) {
     const link = createElement("a", "", post.title);
     link.href = post.url;
     link.target = "_blank";
+    link.rel = "noopener";
+    link.target = "_blank";
     link.rel = "noopener"; // not noreferrer, so the post still sees the referrer
     const time = createElement("time", "", formatDay(post.date));
     time.dateTime = post.date.toISOString().slice(0, 10);
