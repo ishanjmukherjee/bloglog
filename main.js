@@ -1,15 +1,13 @@
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAY = 24 * 60 * 60 * 1000;
-// The year on the page. Both 2026 and 2027 have 52 Sundays.
-const YEAR = 2026;
-const NEW_YEAR = new Date(Date.UTC(YEAR, 0, 1));
-const FIRST_SUNDAY = NEW_YEAR.getTime() + (7 - NEW_YEAR.getUTCDay()) % 7 * DAY;
-const WEEK_COUNT = 52;
 const MAX_TOOLTIP_TITLES = 4;
 const TOOLTIP_GAP = 8;
 const TOOLTIP_WINDOW_MARGIN = 16;
 
-const totalHeading = document.querySelector(".total");
+const yearLinks = document.querySelector(".years");
+const countText = document.querySelector(".count");
+const yearText = document.querySelector(".year");
+const yearPicker = document.querySelector(".year-picker select");
 const monthLabels = document.querySelector(".month-labels");
 const cellsWrapper = document.querySelector(".cells-wrapper");
 const cells = document.querySelector(".cells");
@@ -18,7 +16,11 @@ const log = document.querySelector(".log");
 const logSections = document.querySelector(".log-sections");
 const showMoreButton = document.querySelector(".show-more");
 
-let posts;              // oldest first
+let allPosts;           // oldest first
+let years;              // latest first
+let currentYear;        // the default, which the URL leaves out
+let year;               // the one on the page
+let posts;              // that year's, oldest first
 let weeks;              // one per cell
 let selectedWeek = null;
 let loggedPosts;        // posts already in the log
@@ -50,18 +52,32 @@ function parseCsv(text) {
 // The CSV holds Pacific Time calendar dates. Every Date is midnight UTC on such
 // a day and is only read with getUTC*(), so the visitor's time zone never matters.
 function parsePosts(csv) {
-  const firstDay = FIRST_SUNDAY - 6 * DAY;
-  const lastDay = FIRST_SUNDAY + (WEEK_COUNT - 1) * 7 * DAY;
   return parseCsv(csv)
     .map(post => ({ ...post, date: new Date(post.date + "T00:00Z") }))
-    .filter(post => post.date >= firstDay && post.date <= lastDay)
     .sort((a, b) => a.date - b.date);
+}
+
+// A week belongs to its Sunday's year, so every post is in exactly one year.
+function sundayOf(date) {
+  return new Date(date.getTime() + (7 - date.getUTCDay()) % 7 * DAY);
+}
+
+function yearOf(date) {
+  return sundayOf(date).getUTCFullYear();
+}
+
+// The current day in Pacific Time.
+function today() {
+  return new Date(new Date().toLocaleDateString("sv-SE", { timeZone: "America/Los_Angeles" }) + "T00:00Z");
 }
 
 // Weeks run Monday to Sunday and sit in the column of their Sunday's month.
 function makeWeeks() {
-  return Array.from({ length: WEEK_COUNT }, (_, index) => {
-    const sunday = new Date(FIRST_SUNDAY + index * 7 * DAY);
+  const firstSunday = sundayOf(new Date(Date.UTC(year, 0, 1)));
+  const lastDay = Date.UTC(year, 11, 31);
+  const weekCount = Math.floor((lastDay - firstSunday) / (7 * DAY)) + 1;
+  return Array.from({ length: weekCount }, (_, index) => {
+    const sunday = new Date(firstSunday.getTime() + index * 7 * DAY);
     const monday = new Date(sunday - 6 * DAY);
     return {
       index,
@@ -108,9 +124,45 @@ function levelFor(count, highestCount) {
   return count === 0 ? 0 : 3 - (highestCount - Math.min(count, 3));
 }
 
+function buildYearLinks() {
+  for (const each of years) {
+    const link = createElement("a", "", String(each));
+    link.href = urlFor(null, each);
+    link.addEventListener("click", event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (each !== year || selectedWeek) goToYear(each);
+    });
+    yearLinks.append(link);
+    yearPicker.append(new Option(each));
+  }
+  yearPicker.addEventListener("change", () => goToYear(Number(yearPicker.value)));
+}
+
+function goToYear(newYear) {
+  history.pushState(null, "", urlFor(null, newYear));
+  renderFromUrl();
+}
+
+function showYear(newYear) {
+  year = newYear;
+  posts = allPosts.filter(post => yearOf(post.date) === year);
+  selectedWeek = null;
+  clickedCell = null;
+  hideTooltip();
+  weeks = makeWeeks();
+  buildGrid();
+  for (const link of yearLinks.children) {
+    if (link.textContent === String(year)) link.setAttribute("aria-current", "true");
+    else link.removeAttribute("aria-current");
+  }
+}
+
 function buildGrid() {
-  totalHeading.textContent = `${formatCount(posts.length)} in ${YEAR}`;
-  monthLabels.append(...MONTHS.map(month => createElement("span", "", month.slice(0, 3))));
+  countText.textContent = `${formatCount(posts.length)} in`;
+  yearText.textContent = year;
+  yearPicker.value = year;
+  cells.replaceChildren();
 
   const highestCount = Math.min(3, Math.max(...weeks.map(week => week.posts.length)));
   for (const week of weeks) {
@@ -224,13 +276,23 @@ function hideTooltip() {
 
 // Selecting a week
 
-// ?week=jun-13 names the week's Sunday. Other query params are kept.
-function urlFor(week) {
+// ?year=2025 names a year and ?year=2025&week=jun-15 a week in it, by its Sunday.
+// The current year alone is the bare URL. Other query params are kept.
+function urlFor(week, itsYear = year) {
   const url = new URL(location.href);
   url.hash = "";
+  url.searchParams.delete("year");
+  url.searchParams.delete("week");
+  if (week || itsYear !== currentYear) url.searchParams.set("year", itsYear);
   if (week) url.searchParams.set("week", week.urlKey);
-  else url.searchParams.delete("week");
   return url.href;
+}
+
+function renderFromUrl() {
+  const param = Number(new URLSearchParams(location.search).get("year"));
+  const newYear = years.includes(param) ? param : currentYear;
+  if (newYear !== year) showYear(newYear);
+  render(weekFromUrl());
 }
 
 // Null if the param is missing or invalid.
@@ -289,8 +351,6 @@ function addLogSection(heading, sectionPosts) {
     const link = createElement("a", "", post.title);
     link.href = post.url;
     link.target = "_blank";
-    link.rel = "noopener";
-    link.target = "_blank";
     link.rel = "noopener"; // not noreferrer, so the post still sees the referrer
     const time = createElement("time", "", formatDay(post.date));
     time.dateTime = post.date.toISOString().slice(0, 10);
@@ -331,10 +391,13 @@ async function main() {
   try {
     const response = await fetch("data/posts.csv", { cache: "no-cache" });
     if (!response.ok) throw new Error(`data/posts.csv: ${response.status}`);
-    posts = parsePosts(await response.text());
-    weeks = makeWeeks();
-    buildGrid();
-    render(weekFromUrl());
+    allPosts = parsePosts(await response.text());
+    currentYear = yearOf(today());
+    const firstYear = Math.min(currentYear, ...allPosts.map(post => yearOf(post.date)));
+    years = Array.from({ length: currentYear - firstYear + 1 }, (_, i) => currentYear - i);
+    monthLabels.append(...MONTHS.map(month => createElement("span", "", month.slice(0, 3))));
+    buildYearLinks();
+    renderFromUrl();
     if (selectedWeek) setTabStop(selectedWeek);
   } catch (err) {
     logSections.replaceChildren(createElement("p", "error", "Could not load data."));
@@ -348,7 +411,7 @@ async function main() {
   addEventListener("keydown", event => {
     if (event.key === "Escape") hideTooltip();
   });
-  addEventListener("popstate", () => render(weekFromUrl()));
+  addEventListener("popstate", renderFromUrl);
 }
 
 main();

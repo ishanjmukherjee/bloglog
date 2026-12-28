@@ -1,4 +1,49 @@
 date,title,url
+2023-03-04,Why do nuclear weapons deter war?,https://ishanjmukherjee.github.io/why-nuclear-deterrence
+2023-03-11,Maybe war has declined because people value their lives more now,https://ishanjmukherjee.github.io/decline-in-war
+2023-04-23,Can technical experts influence national AI policy? The case of Homi Bhabha and the Indian nuclear program,https://ishanjmukherjee.github.io/bhabha-ai-gov
+2023-07-15,A brief history of venture capital,https://ishanjmukherjee.github.io/history-of-vc
+2023-07-17,Book review: The Left Hand of Darkness,https://ishanjmukherjee.github.io/left-hand-of-darkness
+2024-04-08,"Take gen eds later, not sooner",https://ishanjmukherjee.github.io/gen-ed-later-not-sooner
+2024-07-10,"""How could I have thought that faster?""",https://ishanjmukherjee.github.io/think-faster
+2024-07-11,Four stories about young Feynman,https://ishanjmukherjee.github.io/young-feynman
+2024-07-13,Sex as portfolio diversification for genes,https://ishanjmukherjee.github.io/sex-as-portfolio-diversification-for-genes
+2024-07-14,The competing infinities of longtermism,https://ishanjmukherjee.github.io/competing-infinities
+2024-07-16,Consequentialism implies a social discount rate of zero,https://ishanjmukherjee.github.io/consequentialism-zero-sdr
+2024-07-23,"To attract talent, pay asymmetrically",https://ishanjmukherjee.github.io/attract-talent
+2024-08-03,Memes really are like genes,https://ishanjmukherjee.github.io/memes-genes
+2024-08-25,Book review: When We Cease to Understand the World,https://ishanjmukherjee.github.io/when-we-cease-to-understand-the-world
+2024-08-25,Book notes: The Mind-Body Problem,https://ishanjmukherjee.github.io/mind-body-problem
+2024-08-25,Book notes: Genius Makers,https://ishanjmukherjee.github.io/genius-makers
+2024-11-04,Mottos,https://ishanjmukherjee.github.io/mottos
+2024-12-01,IEEE floats aren't a vector space,https://ishanjmukherjee.github.io/floats-not-a-vector-space
+2024-12-07,Why not tie embeddings?,https://ishanjmukherjee.github.io/why-not-tie-embeddings
+2025-01-07,The Illustrated Hyena,https://ishanjmukherjee.github.io/illustrated-hyena
+2025-01-25,College advice,https://ishanjmukherjee.github.io/college-advice
+2025-02-11,"L1 is a headwind, L2 is a spring",https://ishanjmukherjee.github.io/l1-headwind-l2-spring
+2025-02-22,Trees are strings,https://ishanjmukherjee.github.io/trees-are-strings
+2025-03-08,Why Gauss-Jordan inverts matrices,https://ishanjmukherjee.github.io/why-gauss-jordan
+2025-03-09,Orthogonality makes a cameo in inverse matrices,https://ishanjmukherjee.github.io/orthogonality-cameo
+2025-03-09,Matrices are generic linear functions,https://ishanjmukherjee.github.io/matrices-are-generic-linear-functions
+2025-03-13,"Definitions are chosen for convenience, not intuition",https://ishanjmukherjee.github.io/definition-and-meaning
+2025-03-13,Why is the inner product for complex spaces defined like that?,https://ishanjmukherjee.github.io/complex-inner-product
+2025-03-14,"Startups are stag hunts, group projects are prisoner's dilemmas",https://ishanjmukherjee.github.io/stag-hunt-prisoners-dilemma
+2025-03-24,What I'd like to know,https://ishanjmukherjee.github.io/learn-more
+2025-04-13,Finding SAE features for concepts you choose,https://ishanjmukherjee.github.io/contrastive-feature-search
+2025-04-15,Just do the experiment,https://ishanjmukherjee.github.io/just-do-the-experiment
+2025-04-19,How proteins know where to go,https://ishanjmukherjee.github.io/how-proteins-know-where-to-go
+2025-05-01,Chase a capability,https://ishanjmukherjee.github.io/chase-capability
+2025-05-03,"Uğur Şahin, energetic alien",https://ishanjmukherjee.github.io/ugur-sahin-energetic-alien
+2025-05-04,You can already fork LLM chats,https://ishanjmukherjee.github.io/fork-llm-chats
+2025-06-05,GRPO reward hacking in 0.01 epochs,https://ishanjmukherjee.github.io/reward-hacking-grpo
+2025-06-07,What protein LLMs know about 3D structure,https://ishanjmukherjee.github.io/protein-llms-know-3d-structure
+2025-06-23,Diffusion in 200 lines of Python,https://ishanjmukherjee.github.io/simple-diffusion-models
+2025-06-29,QK norm is probably a free lunch,https://ishanjmukherjee.github.io/qk-norm
+2025-07-01,Links for July,https://ishanjmukherjee.github.io/links-for-july
+2025-08-01,Links for August,https://ishanjmukherjee.github.io/links-for-august
+2025-09-01,Links for September,https://ishanjmukherjee.github.io/links-for-september
+2025-09-28,How the first hedge fund made money,https://ishanjmukherjee.github.io/first-hedge-fund
+2025-11-23,Notes on China,https://ishanjmukherjee.github.io/china-notes
 2026-01-31,How Renaissance Technologies won,https://ishanjmukherjee.github.io/how-rentec-won
 2026-03-07,"Optimal BFS: mark on discovery, not on dequeue",https://ishanjmukherjee.github.io/optimal-bfs
 2026-05-20,Allreduce (and the rest) from scratch,https://ishanjmukherjee.github.io/collectives-from-scratch

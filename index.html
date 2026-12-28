@@ -12,7 +12,7 @@
 <meta property="og:description" content="Contributions graph for Ishan Mukherjee's blog">
 <meta property="og:url" content="https://ishanjmukherjee.github.io/bloglog/">
 <meta property="og:image" content="https://ishanjmukherjee.github.io/bloglog/preview.png">
-<meta property="og:image:alt" content="BlogLog grid of blog posts published each week of 2027">
+<meta property="og:image:alt" content="BlogLog grid of blog posts published each week">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="BlogLog">
 <meta name="twitter:description" content="Contributions graph for Ishan Mukherjee's blog">
@@ -142,27 +142,27 @@ header {
   align-items: center;
 }
 
-nav {
+header nav {
   display: flex;
   gap: var(--space-sibling);
 }
 
-nav a {
+header nav a {
   position: relative;
   display: block;
   color: var(--soft);
 }
 
-nav a:hover { color: var(--ink); }
+header nav a:hover { color: var(--ink); }
 
-nav svg {
+header nav svg {
   display: block;
   width: 22px;
   height: 22px;
 }
 
 /* Grow the click target into the space around the icon. */
-nav a::after {
+header nav a::after {
   content: "";
   position: absolute;
   inset: -8px;
@@ -175,6 +175,91 @@ nav a::after {
 
 /* 8px here plus the 8px gap makes the 16px sibling space. */
 .graph h2 { margin-bottom: var(--space-label); }
+
+/* The years hang in the right margin, level with "N posts in 2026". */
+.graph { position: relative; }
+
+.years {
+  position: absolute;
+  top: 0;
+  left: calc(100% + var(--space-section));
+  display: grid;
+  gap: var(--space-sibling);
+}
+
+.years a {
+  position: relative;
+  color: var(--soft);
+}
+
+.years a:hover { color: var(--ink); }
+
+.years a[aria-current] {
+  color: var(--ink);
+  font-weight: var(--weight-bold);
+}
+
+/* Grow the click target into the space between years. */
+.years a::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+
+/* Without room for them in the margin, the year in the heading becomes a menu. */
+.year-picker { display: none; }
+
+@container (width < 600px) {
+  .years,
+  .year { display: none; }
+
+  .year-picker { display: inline-block; }
+}
+
+/* Outlined like "Show more", so only the year reads as the menu. */
+.year-picker {
+  position: relative;
+  padding: 0 var(--space-label);
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* The arrow sits half a label space from the year. */
+.year-picker svg {
+  position: absolute;
+  top: 10px;
+  right: var(--space-label);
+  width: 8px;
+  height: 5px;
+  color: var(--soft);
+  pointer-events: none;
+}
+
+/* The padding grows the click target past the outline, and the margin takes the space back. */
+.year-picker select {
+  appearance: none;
+  box-sizing: content-box;
+  width: 4ch;
+  margin: -8px -16px;
+  padding: 8px 28px 8px 16px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: inherit;
+  cursor: pointer;
+}
+
+.year-picker:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.year-picker option {
+  background: var(--paper);
+  color: var(--ink);
+}
 
 .month-labels,
 .cells {
@@ -371,7 +456,8 @@ nav a::after {
 
   <!-- main.js fills in everything left empty below. -->
   <div class="graph">
-    <h2 class="total"></h2>
+    <nav class="years" aria-label="Year"></nav>
+    <h2 class="total"><span class="count"></span> <span class="year"></span><span class="year-picker"><select aria-label="Year"></select><svg viewBox="0 0 8 5" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M.5.5 4 4 7.5.5"/></svg></span></h2>
     <div class="month-labels" aria-hidden="true"></div>
     <div class="cells-wrapper">
       <div class="cells"></div>
